@@ -1,0 +1,197 @@
+{
+  "directed": true,
+  "multigraph": false,
+  "graph": {},
+  "nodes": [
+    {
+      "ip": "10.0.0.5",
+      "host": "attacker",
+      "first_seen": "2025-09-13T19:00:00.000Z",
+      "id": "host::attacker"
+    },
+    {
+      "ip": "10.0.0.10",
+      "host": "host-A",
+      "first_seen": "2025-09-13T19:00:00.000Z",
+      "id": "host::host-A"
+    },
+    {
+      "ip": "8.8.8.8",
+      "host": null,
+      "first_seen": "2025-09-13T19:00:05.000Z",
+      "id": "host::8.8.8.8"
+    },
+    {
+      "ip": "10.0.0.20",
+      "host": "host-B",
+      "first_seen": "2025-09-13T19:02:00.000Z",
+      "id": "host::host-B"
+    },
+    {
+      "ip": "54.23.122.1",
+      "host": null,
+      "first_seen": "2025-09-13T19:05:30.000Z",
+      "id": "host::54.23.122.1"
+    },
+    {
+      "ip": "10.0.0.30",
+      "host": "host-C",
+      "first_seen": "2025-09-13T19:12:00.000Z",
+      "id": "host::host-C"
+    }
+  ],
+  "links": [
+    {
+      "events": [
+        {
+          "action": "http_exploit",
+          "event_id": "e1",
+          "ts": "2025-09-13T19:00:00.000Z",
+          "raw": {},
+          "ioc": {}
+        }
+      ],
+      "source": "host::attacker",
+      "target": "host::host-A"
+    },
+    {
+      "events": [
+        {
+          "action": "download",
+          "event_id": "e2",
+          "ts": "2025-09-13T19:00:05.000Z",
+          "raw": {},
+          "ioc": {
+            "url": "http://mal.example/payload.exe"
+          }
+        }
+      ],
+      "source": "host::host-A",
+      "target": "host::8.8.8.8"
+    },
+    {
+      "events": [
+        {
+          "action": "exec",
+          "event_id": "e3",
+          "ts": "2025-09-13T19:00:10.000Z",
+          "raw": {},
+          "ioc": {
+            "md5": "deadbeef"
+          }
+        }
+      ],
+      "source": "host::host-A",
+      "target": "host::host-A"
+    },
+    {
+      "events": [
+        {
+          "action": "ssh_conn",
+          "event_id": "e4",
+          "ts": "2025-09-13T19:02:00.000Z",
+          "raw": {},
+          "ioc": {}
+        },
+        {
+          "action": "file_write",
+          "event_id": "e8",
+          "ts": "2025-09-13T19:10:00.000Z",
+          "raw": {},
+          "ioc": {}
+        }
+      ],
+      "source": "host::host-A",
+      "target": "host::host-B"
+    },
+    {
+      "events": [
+        {
+          "action": "exec",
+          "event_id": "e5",
+          "ts": "2025-09-13T19:02:05.000Z",
+          "raw": {},
+          "ioc": {}
+        },
+        {
+          "action": "priv_esc",
+          "event_id": "e6",
+          "ts": "2025-09-13T19:05:00.000Z",
+          "raw": {},
+          "ioc": {}
+        }
+      ],
+      "source": "host::host-B",
+      "target": "host::host-B"
+    },
+    {
+      "events": [
+        {
+          "action": "beacon",
+          "event_id": "e7",
+          "ts": "2025-09-13T19:05:30.000Z",
+          "raw": {},
+          "ioc": {
+            "domain": "c2.example"
+          }
+        }
+      ],
+      "source": "host::host-B",
+      "target": "host::54.23.122.1"
+    },
+    {
+      "events": [
+        {
+          "action": "ssh_conn",
+          "event_id": "e9",
+          "ts": "2025-09-13T19:12:00.000Z",
+          "raw": {},
+          "ioc": {}
+        }
+      ],
+      "source": "host::host-B",
+      "target": "host::host-C"
+    },
+    {
+      "events": [
+        {
+          "action": "exec",
+          "event_id": "e10",
+          "ts": "2025-09-13T19:12:05.000Z",
+          "raw": {},
+          "ioc": {}
+        }
+      ],
+      "source": "host::host-C",
+      "target": "host::host-C"
+    },
+    {
+      "events": [
+        {
+          "action": "beacon",
+          "event_id": "e11",
+          "ts": "2025-09-13T19:15:00.000Z",
+          "raw": {},
+          "ioc": {
+            "domain": "c2.example"
+          }
+        }
+      ],
+      "source": "host::host-C",
+      "target": "host::54.23.122.1"
+    },
+    {
+      "events": [
+        {
+          "action": "ssh_conn",
+          "event_id": "e12",
+          "ts": "2025-09-13T19:20:00.000Z",
+          "raw": {},
+          "ioc": {}
+        }
+      ],
+      "source": "host::host-C",
+      "target": "host::host-B"
+    }
+  ]
+}

@@ -1,0 +1,199 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>PhantomSOC — SOC Dashboard</title>
+  <style>
+    body { font-family: Arial; margin:0; height:100vh; display:flex; flex-direction:column; }
+    header { background:#222; color:#fff; padding:10px; display:flex; align-items:center; gap:10px; }
+    .container { display:flex; flex:1 1 auto; height:100%; }
+    #network { flex:1; height:100%; border-right:1px solid #ddd; }
+    aside { width:320px; padding:10px; border-left:1px solid #ddd; overflow:auto; }
+    .controls { margin-left:auto; display:flex; gap:6px; align-items:center; }
+    pre { background:#f6f6f6; padding:8px; overflow:auto; max-height:150px; }
+    .legend, .stats { margin-top:10px; font-size:0.9em; }
+    .legend div { margin-bottom:4px; }
+    .legend span { display:inline-block; width:16px; height:16px; margin-right:6px; vertical-align:middle; }
+  </style>
+  <script src="https://unpkg.com/vis-network@9.1.2/dist/vis-network.min.js"></script>
+</head>
+<body>
+<header>
+  <h2 style="margin:0">PhantomSOC — SOC Dashboard</h2>
+  <div class="controls">
+    <button id="play">Play</button>
+    <button id="pause">Pause</button>
+    <button id="restart">Restart</button>
+    <label>Speed <input id="speed" type="range" min="0.25" max="4" step="0.25" value="1"></label>
+  </div>
+</header>
+
+<div class="container">
+  <div id="network"></div>
+  <aside>
+    <div>Timeline: <span id="pos">0</span> / <span id="len">0</span></div>
+    <input id="seek" type="range" min="0" max="0" value="0" style="width:100%">
+    <h4>Current Event</h4>
+    <pre id="cur">—</pre>
+
+    <div class="stats">
+      <h4>Compromise Stats</h4>
+      <div>Compromised Hosts: <span id="compromised">0</span></div>
+      <div>Active Alerts: <span id="alerts">0</span></div>
+    </div>
+
+    <div class="legend">
+      <h4>Legend</h4>
+      <div><span style="background:#ff4444"></span> Attacker / High Severity</div>
+      <div><span style="background:#ff9900"></span> Lateral Movement / Medium</div>
+      <div><span style="background:#ffee44"></span> Beacon / Low</div>
+      <div><span style="background:#ddddff"></span> Normal Host</div>
+    </div>
+  </aside>
+</div>
+
+<script>
+let timeline=[], pos=0, playing=false, speed=1.0, interval=null;
+
+const nodes = new vis.DataSet([]);
+const edges = new vis.DataSet([]);
+const container = document.getElementById('network');
+const network = new vis.Network(container, {nodes, edges}, {physics:{enabled:true}});
+network.fit();
+
+const mitreColors = {
+  "T1078":"#ff4444", // Valid Accounts
+  "T1059":"#ff9900", // Command Execution
+  "T1021":"#ffaa00", // Lateral Movement
+  "T1071":"#ffee44"  // Command & Control
+};
+
+const flowingEdges = {};
+let compromisedHosts = new Set();
+let activeAlerts = 0;
+
+function updateStats(){
+  document.getElementById('compromised').innerText = compromisedHosts.size;
+  document.getElementById('alerts').innerText = activeAlerts;
+}
+
+function applyEvent(ev){
+  if(!ev) return;
+
+  let nodeColor = "#ddddff"; 
+  let shape = 'ellipse';
+  if(ev.node && ev.node.toLowerCase().includes("attacker")) {nodeColor="#ff4444"; shape='circle';}
+  if(ev.meta?.role==='server') shape='box';
+  if(ev.meta?.role==='gateway') shape='triangle';
+  if(ev.meta?.severity==="high") nodeColor="#ff4444";
+  else if(ev.meta?.severity==="medium") nodeColor="#ff9900";
+  else if(ev.meta?.severity==="low") nodeColor="#ffee44";
+  if(ev.meta?.technique && mitreColors[ev.meta.technique]) nodeColor = mitreColors[ev.meta.technique];
+
+  if(ev.op==="add_node"){ 
+    if(!nodes.get(ev.node)){
+      nodes.add({
+        id:ev.node,
+        label:ev.node,
+        size:15,
+        shape:shape,
+        color:{background:nodeColor},
+        title:`Host: ${ev.node}\nIP: ${ev.meta?.ip||'N/A'}\nSeverity: ${ev.meta?.severity||'N/A'}\nTechnique: ${ev.meta?.technique||'N/A'}`
+      });
+      if(ev.meta?.severity==="high") compromisedHosts.add(ev.node);
+    }
+  }
+
+  else if(ev.op==="add_edge" || ev.op==="update_edge"){ 
+    const id = ev.edge.src + "->" + ev.edge.dst;
+    const edgeTitle = ev.meta?.action ? `Action: ${ev.meta.action}\nTechnique: ${ev.meta?.technique||'N/A'}` : "Connection";
+    const edgeColor = ev.meta?.technique && mitreColors[ev.meta.technique] ? mitreColors[ev.meta.technique] : "#ff9900";
+
+    if(!edges.get(id)){
+      edges.add({id:id, from:ev.edge.src, to:ev.edge.dst, arrows:"to", color:{color:edgeColor}, width:3, title:edgeTitle});
+    } else {
+      edges.update({id:id, color:{color:edgeColor}, width:3, title:edgeTitle});
+    }
+
+    if(flowingEdges[id]) clearTimeout(flowingEdges[id]);
+    flowingEdges[id] = setTimeout(()=>{
+      if(edges.get(id)) edges.update({id:id, color:{color:"#848484"}, width:1});
+    },500);
+  }
+
+  else if(ev.op==="annotate"){ 
+    const nid = ev.target;
+    if(nodes.get(nid)){
+      nodes.update({id:nid, color:{background:"#ff4444"}, size:25, shape:'dot'});
+      setTimeout(()=>{
+        if(nodes.get(nid)) nodes.update({id:nid, color:{background:nodeColor}, size:15, shape:shape});
+      },700);
+      compromisedHosts.add(nid);
+    }
+    network.selectNodes([nid]); 
+  }
+
+  updateStats();
+  network.fit({animation:true});
+}
+
+async function loadTimeline(){
+  const res = await fetch("/api/timeline");
+  timeline = await res.json();
+  document.getElementById('len').innerText = timeline.length;
+  document.getElementById('seek').max = Math.max(0,timeline.length-1);
+  renderPos(0);
+}
+
+function renderPos(i){
+  pos=i;
+  document.getElementById('pos').innerText = pos;
+  document.getElementById('seek').value = pos;
+  document.getElementById('cur').innerText = JSON.stringify(timeline[pos],null,2);
+}
+
+function resetAndApplyUpTo(i){
+  nodes.clear();
+  edges.clear();
+  compromisedHosts.clear();
+  activeAlerts = 0;
+
+  nodes.add([
+    {id:"attacker", label:"attacker", size:15, color:{background:"#ff4444"}, shape:'circle', title:"Attacker Node"},
+    {id:"host1", label:"host1", size:15, color:{background:"#ddddff"}, shape:'ellipse', title:"Normal Host"},
+    {id:"host2", label:"host2", size:15, color:{background:"#ddddff"}, shape:'ellipse', title:"Normal Host"}
+  ]);
+
+  for(let j=0;j<=i && j<timeline.length;j++) applyEvent(timeline[j]);
+  renderPos(i);
+  network.fit({animation:true});
+}
+
+// Timeline controls
+document.getElementById('play').onclick = ()=>{
+  if(playing) return;
+  playing = true;
+  interval = setInterval(()=>{
+    if(pos >= timeline.length-1){ clearInterval(interval); playing=false; return;}
+    pos++; applyEvent(timeline[pos]); renderPos(pos);
+  }, 500/speed);
+}
+
+document.getElementById('pause').onclick = ()=>{ playing=false; clearInterval(interval);}
+document.getElementById('restart').onclick = ()=>{ playing=false; clearInterval(interval); resetAndApplyUpTo(0);}
+document.getElementById('seek').oninput = (e)=>{ playing=false; clearInterval(interval); resetAndApplyUpTo(Number(e.target.value));}
+document.getElementById('speed').oninput = (e)=>{
+  speed=Number(e.target.value);
+  if(playing){
+    clearInterval(interval);
+    interval = setInterval(()=>{
+      if(pos>=timeline.length-1){ clearInterval(interval); playing=false; return;}
+      pos++; applyEvent(timeline[pos]); renderPos(pos);
+    }, 500/speed);
+  }
+}
+
+loadTimeline().then(()=>resetAndApplyUpTo(0));
+</script>
+</body>
+</html>

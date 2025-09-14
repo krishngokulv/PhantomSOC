@@ -1,0 +1,12 @@
+{"id":"e1","ts":"2025-09-13T19:00:00.000Z","type":"network","src":{"ip":"10.0.0.5","host":"attacker"},"dst":{"ip":"10.0.0.10","host":"host-A"},"action":"http_exploit","ioc":{},"raw":{}}
+{"id":"e2","ts":"2025-09-13T19:00:05.000Z","type":"network","src":{"ip":"10.0.0.10","host":"host-A"},"dst":{"ip":"8.8.8.8","host":null},"action":"download","ioc":{"url":"http://mal.example/payload.exe"},"raw":{}}
+{"id":"e3","ts":"2025-09-13T19:00:10.000Z","type":"process","src":{"ip":"10.0.0.10","host":"host-A"},"dst":{"ip":"10.0.0.10","host":"host-A"},"action":"exec","ioc":{"md5":"deadbeef"},"raw":{}}
+{"id":"e4","ts":"2025-09-13T19:02:00.000Z","type":"auth","src":{"ip":"10.0.0.10","host":"host-A","user":"svc_user"},"dst":{"ip":"10.0.0.20","host":"host-B","user":"root"},"action":"ssh_conn","ioc":{},"raw":{}}
+{"id":"e5","ts":"2025-09-13T19:02:05.000Z","type":"process","src":{"ip":"10.0.0.20","host":"host-B"},"dst":{"ip":"10.0.0.20","host":"host-B"},"action":"exec","ioc":{},"raw":{}}
+{"id":"e6","ts":"2025-09-13T19:05:00.000Z","type":"process","src":{"ip":"10.0.0.20","host":"host-B","user":"root"},"dst":{"ip":"10.0.0.20","host":"host-B"},"action":"priv_esc","ioc":{},"raw":{}}
+{"id":"e7","ts":"2025-09-13T19:05:30.000Z","type":"network","src":{"ip":"10.0.0.20","host":"host-B"},"dst":{"ip":"54.23.122.1","host":null},"action":"beacon","ioc":{"domain":"c2.example"},"raw":{}}
+{"id":"e8","ts":"2025-09-13T19:10:00.000Z","type":"network","src":{"ip":"10.0.0.10","host":"host-A"},"dst":{"ip":"10.0.0.20","host":"host-B"},"action":"file_write","ioc":{},"raw":{}}
+{"id":"e9","ts":"2025-09-13T19:12:00.000Z","type":"network","src":{"ip":"10.0.0.20","host":"host-B"},"dst":{"ip":"10.0.0.30","host":"host-C"},"action":"ssh_conn","ioc":{},"raw":{}}
+{"id":"e10","ts":"2025-09-13T19:12:05.000Z","type":"process","src":{"ip":"10.0.0.30","host":"host-C"},"dst":{"ip":"10.0.0.30","host":"host-C"},"action":"exec","ioc":{},"raw":{}}
+{"id":"e11","ts":"2025-09-13T19:15:00.000Z","type":"network","src":{"ip":"10.0.0.30","host":"host-C"},"dst":{"ip":"54.23.122.1","host":null},"action":"beacon","ioc":{"domain":"c2.example"},"raw":{}}
+{"id":"e12","ts":"2025-09-13T19:20:00.000Z","type":"auth","src":{"ip":"10.0.0.30","host":"host-C","user":"admin"},"dst":{"ip":"10.0.0.20","host":"host-B","user":"root"},"action":"ssh_conn","ioc":{},"raw":{}}
